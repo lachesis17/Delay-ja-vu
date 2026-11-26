@@ -200,7 +200,8 @@ private:
     lowPassSlider,
     highPassSlider,
     chorusSlider,
-    reverbSlider;
+    reverbSlider,
+    tapeSlider;
 
     RotarySliderWithLabels
     delayTimeSliderLeft,
@@ -218,7 +219,8 @@ private:
     lowPassSliderAttachement,
     highPassSliderAttachement,
     chorusSliderAttachement,
-    reverbSliderAttachement;
+    reverbSliderAttachement,
+    tapeSliderAttachement;
 
     // using ButtonAttachment = APVTS::ButtonAttachment; // don't need buttons with double-click sliders, but save for later
     // EnableButton dualDelayButton;

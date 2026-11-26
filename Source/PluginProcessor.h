@@ -4,6 +4,7 @@
 #include "DelayLine.h"
 #include "ReverbLines.h"
 #include "Filters.h"
+#include "Tape.h"
 #include "SignalLevels.h"
 
 struct ChainSettings {
@@ -20,6 +21,8 @@ struct ChainSettings {
 	bool highPass {false};
 	bool reverb {false};
 	float reverbLevel {0};
+	bool tape {false};
+	float tapeDrive {0};
 };
 
 ChainSettings getChainSettings(juce::AudioProcessorValueTreeState& apvts);
@@ -92,6 +95,7 @@ private:
 	std::unique_ptr<DelayLine> leftDelay, rightDelay;
 	std::unique_ptr<ReverbLines> reverbLines;
 	std::unique_ptr<Filters> filters;
+	std::unique_ptr<Tape> leftTape, rightTape;
 	double currentSampleRate = 44100.0;
 
 	// dont uninit floats since they can hold NaN (do not want in feedback!)

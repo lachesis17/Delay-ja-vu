@@ -75,6 +75,7 @@ target_sources(Delay-ja-vu
         Source/DelayLine.h
         Source/ReverbLines.h
         Source/Filters.h
+        Source/Tape.h
         Source/SignalLevels.h
         Source/LevelVisualiser.cpp
         Source/LevelVisualiser.h

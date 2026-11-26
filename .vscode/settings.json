@@ -99,4 +99,5 @@
     "files.trimTrailingWhitespace": true,
     "files.insertFinalNewline": true,
     "editor.trimAutoWhitespace": true,
+    "files.eol": "\r\n"
 }

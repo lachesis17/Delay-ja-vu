@@ -3,6 +3,7 @@
 #include "DelayLine.h"
 #include "ReverbLines.h"
 #include "Filters.h"
+#include "Tape.h"
 
 //==============================================================================
 DelayAudioProcessor::DelayAudioProcessor()
@@ -107,6 +108,10 @@ void DelayAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     //== REVERB LINES
     reverbLines = std::make_unique<ReverbLines>(currentSampleRate);
 
+    //== TAPE
+    leftTape = std::make_unique<Tape>(currentSampleRate);
+    rightTape = std::make_unique<Tape>(currentSampleRate);
+
     //== ONE-POLE FILTER COEFFICIENTS
     coeff = 1.0f - static_cast<float>(std::exp( -1.0f / (0.1f * currentSampleRate)));
     coeff_sml = 1.0f - static_cast<float>(std::exp( -1.0f / (0.01f * currentSampleRate)));
@@ -185,6 +190,8 @@ void DelayAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, [[mayb
     float newHighPassFreq = chainsettings.highPassFreq;
     bool reverb = chainsettings.reverb;
     float newReverbLevel = chainsettings.reverbLevel;
+    bool tape = chainsettings.tape;
+    float newTapeDrive = chainsettings.tapeDrive;
     float newDelayTimeLeft = chainsettings.delayTimeLeft;
     float newDelayTimeRight = dualDelay ? chainsettings.delayTimeRight : chainsettings.delayTimeLeft;
 
@@ -201,6 +208,10 @@ void DelayAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, [[mayb
     //== CHORUS RATE
     if (newChorusRate != chorusRate)
         chorusRate = newChorusRate;
+
+    //== TAPE     (smoothed inside each Tape)
+    leftTape->setTargets(tape, newTapeDrive);
+    rightTape->setTargets(tape, newTapeDrive);
 
     //== SMOOTHING
     smoothedFeedback.setTargetValue(newFeedbackTime);
@@ -232,6 +243,9 @@ void DelayAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, [[mayb
 
                 float delayedSample = leftDelay->readBufferDelayedSample();
 
+                //== TAPE SATURATION     (before filters so they smooth fuzz)
+                delayedSample = leftTape->applySaturation(delayedSample);
+
                 //== LOW PASS
                 currentLowPassMix = smoothedLowPassMix.getNextValue();
                 float lowPassSample = filters->processLowFilter(true, delayedSample);
@@ -259,6 +273,9 @@ void DelayAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, [[mayb
                 rightDelay->updateDelayTime(newDelay);
 
                 float delayedSample = rightDelay->readBufferDelayedSample();
+
+                //== TAPE SATURATION
+                delayedSample = rightTape->applySaturation(delayedSample);
 
                 //== LOW PASS
                 currentLowPassMix = smoothedLowPassMix.getNextValue();
@@ -427,6 +444,8 @@ ChainSettings getChainSettings(juce::AudioProcessorValueTreeState& apvts) {
     settings.highPass = apvts.getRawParameterValue("High Pass")->load() > 0.5f;
     settings.reverb = apvts.getRawParameterValue("Reverb")->load() > 0.5f;
     settings.reverbLevel = apvts.getRawParameterValue("Reverb Level")->load();
+    settings.tape = apvts.getRawParameterValue("Tape")->load() > 0.5f;
+    settings.tapeDrive = apvts.getRawParameterValue("Tape Drive")->load();
 
     return settings;
 }
@@ -454,6 +473,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout DelayAudioProcessor::createP
     params.push_back(std::make_unique<juce::AudioParameterFloat>("High Pass Freq", "High Pass Freq", juce::NormalisableRange<float>(20.f, 1000.f, 1.f, 0.25f), 500.f));
     params.push_back(std::make_unique<juce::AudioParameterBool>("Reverb", "Reverb", false));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("Reverb Level", "Reverb Level", juce::NormalisableRange<float>(0.f, 1.f, 0.02f, 1.f), 0.5f));
+    params.push_back(std::make_unique<juce::AudioParameterBool>("Tape", "Tape", false));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("Tape Drive", "Tape Drive", juce::NormalisableRange<float>(0.f, 1.f, 0.01f, 1.f), 0.5f));
 
     //params.push_back(std::make_unique<juce::AudioParameterChoice>("Divisions", "Divisions", noteStringArray, 0));
 

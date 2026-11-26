@@ -236,6 +236,8 @@ DelayAudioProcessorEditor::DelayAudioProcessorEditor (DelayAudioProcessor& p)
     reverbSliderAttachement(audioProcessor.apvts, "Reverb Level", reverbSlider),
     chorusSlider(*audioProcessor.apvts.getParameter("Chorus Rate"), "", audioProcessor.apvts, "Chorus"),
     chorusSliderAttachement(audioProcessor.apvts, "Chorus Rate", chorusSlider),
+    tapeSlider(*audioProcessor.apvts.getParameter("Tape Drive"), "", audioProcessor.apvts, "Tape"),
+    tapeSliderAttachement(audioProcessor.apvts, "Tape Drive", tapeSlider),
     inputVisualiser(p.getInputSignalLevels(), "In"),
     outputVisualiser(p.getOutputSignalLevels(), "Out")
 {
@@ -256,6 +258,9 @@ DelayAudioProcessorEditor::DelayAudioProcessorEditor (DelayAudioProcessor& p)
 
     bool reverb = audioProcessor.apvts.getRawParameterValue("Reverb")->load() > 0.5f;
     setSliderState(reverb, reverbSlider);
+
+    bool tape = audioProcessor.apvts.getRawParameterValue("Tape")->load() > 0.5f;
+    setSliderState(tape, tapeSlider);
 
     for( auto* comp: getComps())
     {
@@ -303,6 +308,7 @@ void DelayAudioProcessorEditor::paint (juce::Graphics& g)
     juce::Rectangle<int> lowPassLabelBounds = lowPassSlider.getSliderBounds();
     juce::Rectangle<int> highPassLabelBounds = highPassSlider.getSliderBounds();
     juce::Rectangle<int> reverbLabelBounds = reverbSlider.getSliderBounds();
+    juce::Rectangle<int> tapeLabelBounds = tapeSlider.getSliderBounds();
 
     // g.setColour(juce::Colours::red);
     // g.drawRect(dryWetBounds); // just used for drawing bbox rects for ui layout
@@ -326,6 +332,8 @@ void DelayAudioProcessorEditor::paint (juce::Graphics& g)
     highPassLabelBounds.setY(static_cast<int>(highPassSlider.getBounds().getY() + (highPassLabelBounds.getHeight() / 2.f) + JUCE_LIVE_CONSTANT(20.f)));
     reverbLabelBounds.setX(static_cast<int>(reverbSlider.getBounds().getCentreX() - (reverbLabelBounds.getWidth() / 2.f)));
     reverbLabelBounds.setY(static_cast<int>(reverbSlider.getBounds().getY() + (reverbLabelBounds.getHeight() / 2.f) + JUCE_LIVE_CONSTANT(20.f)));
+    tapeLabelBounds.setX(static_cast<int>(tapeSlider.getBounds().getCentreX() - (tapeLabelBounds.getWidth() / 2.f)));
+    tapeLabelBounds.setY(static_cast<int>(tapeSlider.getBounds().getY() + (tapeLabelBounds.getHeight() / 2.f) + JUCE_LIVE_CONSTANT(20.f)));
 
     g.drawFittedText("Delay Time Left", delayTimeSliderLeftBounds, juce::Justification::centred, 1);
     g.drawFittedText("Delay Time Right", delayTimeSliderRightBounds, juce::Justification::centred, 1);
@@ -335,6 +343,7 @@ void DelayAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawFittedText("Low Pass", lowPassLabelBounds, juce::Justification::centred, 1);
     g.drawFittedText("High Pass", highPassLabelBounds, juce::Justification::centred, 1);
     g.drawFittedText("Reverb", reverbLabelBounds, juce::Justification::centred, 1);
+    g.drawFittedText("Tape", tapeLabelBounds, juce::Justification::centred, 1);
 }
 
 void DelayAudioProcessorEditor::resized()
@@ -417,9 +426,11 @@ void DelayAudioProcessorEditor::resized()
     float bpmY = windowHeight * JUCE_LIVE_CONSTANT(1.3f);
     bpmLabel.setBounds(static_cast<int>((windowWidth * 0.5f) - 25.f), static_cast<int>(bpmY * 0.15f), 100, 30);
 
-    float chorusButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.42f);
-    float reverbButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.58f);
+    float chorusButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.35f);     // chorus | tape | reverb row
+    float tapeButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.5f);
+    float reverbButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.65f);
     float chorusButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.555f);
+    float tapeButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.555f);
     float reverbButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.555f);
 
     chorusSlider.setBounds(static_cast<int>(chorusButtonX - toggleButtonWidth * 0.5f), static_cast<int>(chorusButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
@@ -429,6 +440,10 @@ void DelayAudioProcessorEditor::resized()
     reverbSlider.setBounds(static_cast<int>(reverbButtonX - toggleButtonWidth * 0.5f), static_cast<int>(reverbButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
     float reverbSliderHeight = static_cast<float>(reverbSlider.getSliderBounds().getHeight());
     reverbSlider.setBounds(reverbSlider.getBounds().getX(), reverbSlider.getBounds().getY(), reverbSlider.getBounds().getWidth(), static_cast<int>(reverbSliderHeight * 1.17));
+
+    tapeSlider.setBounds(static_cast<int>(tapeButtonX - toggleButtonWidth * 0.5f), static_cast<int>(tapeButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
+    float tapeSliderHeight = static_cast<float>(tapeSlider.getSliderBounds().getHeight());
+    tapeSlider.setBounds(tapeSlider.getBounds().getX(), tapeSlider.getBounds().getY(), tapeSlider.getBounds().getWidth(), static_cast<int>(tapeSliderHeight * 1.17));
 
     int width = getWidth();
     int height = getHeight();
@@ -465,6 +480,7 @@ std::vector<juce::Component*> DelayAudioProcessorEditor::getComps()
     &lowPassSlider,
     &highPassSlider,
     &reverbSlider,
+    &tapeSlider,
     &bpmLabel,
     &inputVisualiser,
     &outputVisualiser
