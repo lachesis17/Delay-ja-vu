@@ -185,6 +185,13 @@ juce::Rectangle<int> RotarySliderWithLabels::getSliderBounds() const
     return r;
 }
 
+// where knob circle is drawn in editor coords
+juce::Rectangle<float> RotarySliderWithLabels::getKnobBounds() const
+{
+    const auto r = getSliderBounds().toFloat();
+    return r.withPosition(static_cast<float>(getX()) + r.getX(), static_cast<float>(getY()) + knobOffsetY);
+}
+
 juce::String RotarySliderWithLabels::getDisplayString() const
 {
     //return juce::String(getValue());
@@ -267,8 +274,8 @@ DelayAudioProcessorEditor::DelayAudioProcessorEditor (DelayAudioProcessor& p)
         addAndMakeVisible(comp);
     }
 
-    int width = audioProcessor.getAppProperties().getUserSettings()->getIntValue("WindowWidth", 1100);
-    int height = audioProcessor.getAppProperties().getUserSettings()->getIntValue("WindowHeight", 575);
+    int width = audioProcessor.getAppProperties().getUserSettings()->getIntValue("WindowWidth", defaultWidth);
+    int height = audioProcessor.getAppProperties().getUserSettings()->getIntValue("WindowHeight", defaultHeight);
 
     setSize(width, height);
     setResizable(true,true);
@@ -297,158 +304,98 @@ void DelayAudioProcessorEditor::paint (juce::Graphics& g)
     g.fillAll();
 
     g.setColour(juce::Colours::white);
-    juce::FontOptions fontOptions = juce::FontOptions(typeface).withHeight(15.5f).withStyle("plain");
-    g.setFont(juce::Font(fontOptions)); // slider labels
-
-    juce::Rectangle<int> delayTimeSliderLeftBounds = delayTimeSliderLeft.getBounds();
-    juce::Rectangle<int> delayTimeSliderRightBounds = delayTimeSliderRight.getBounds();
-    juce::Rectangle<int> feedbackSliderBounds = feedbackSlider.getBounds();
-    juce::Rectangle<int> dryWetBounds = dryWetSlider.getBounds();
-    juce::Rectangle<int> chorusLabelBounds = chorusSlider.getSliderBounds();
-    juce::Rectangle<int> lowPassLabelBounds = lowPassSlider.getSliderBounds();
-    juce::Rectangle<int> highPassLabelBounds = highPassSlider.getSliderBounds();
-    juce::Rectangle<int> reverbLabelBounds = reverbSlider.getSliderBounds();
-    juce::Rectangle<int> tapeLabelBounds = tapeSlider.getSliderBounds();
+    juce::FontOptions fontOptions = juce::FontOptions(typeface).withHeight(15.5f * juce::jmax(0.8f, knobScale)).withStyle("plain");
+    g.setFont(juce::Font(fontOptions)); // slider labels, scale with knobs
 
     // g.setColour(juce::Colours::red);
-    // g.drawRect(dryWetBounds); // just used for drawing bbox rects for ui layout
+    // g.drawRect(dryWetSlider.getBounds()); // just used for drawing bbox rects for ui layout
 
-    float windowHeight = static_cast<float>(getHeight());
-
-    delayTimeSliderLeftBounds.setY(static_cast<int>(delayTimeSliderLeftBounds.getY() + windowHeight * JUCE_LIVE_CONSTANT(-0.275f)));
-    delayTimeSliderRightBounds.setY(static_cast<int>(delayTimeSliderRightBounds.getY() + windowHeight * JUCE_LIVE_CONSTANT(-0.275f)));
-    delayTimeSliderLeftBounds.setX(static_cast<int>(delayTimeSliderLeftBounds.getX()));
-    delayTimeSliderRightBounds.setX(static_cast<int>(delayTimeSliderRightBounds.getX()));
-    feedbackSliderBounds.setY(static_cast<int>(feedbackSliderBounds.getBottom() + windowHeight * JUCE_LIVE_CONSTANT(-0.145f)));
-    dryWetBounds.setY(static_cast<int>(dryWetBounds.getBottom() + windowHeight * JUCE_LIVE_CONSTANT(-0.145f)));
-    feedbackSliderBounds.setX(static_cast<int>(feedbackSlider.getX()));
-    dryWetBounds.setX(static_cast<int>(dryWetSlider.getX()));
-
-    chorusLabelBounds.setX(static_cast<int>(chorusSlider.getBounds().getCentreX() - (chorusLabelBounds.getWidth() / 2.f)));
-    chorusLabelBounds.setY(static_cast<int>(chorusSlider.getBounds().getY() + (chorusLabelBounds.getHeight() / 2.f) + JUCE_LIVE_CONSTANT(20.f)));
-    lowPassLabelBounds.setX(static_cast<int>(lowPassSlider.getBounds().getCentreX() - (lowPassLabelBounds.getWidth() / 2.f)));
-    lowPassLabelBounds.setY(static_cast<int>(lowPassSlider.getBounds().getY() + (lowPassLabelBounds.getHeight() / 2.f) + JUCE_LIVE_CONSTANT(20.f)));
-    highPassLabelBounds.setX(static_cast<int>(highPassSlider.getBounds().getCentreX() - (highPassLabelBounds.getWidth() / 2.f)));
-    highPassLabelBounds.setY(static_cast<int>(highPassSlider.getBounds().getY() + (highPassLabelBounds.getHeight() / 2.f) + JUCE_LIVE_CONSTANT(20.f)));
-    reverbLabelBounds.setX(static_cast<int>(reverbSlider.getBounds().getCentreX() - (reverbLabelBounds.getWidth() / 2.f)));
-    reverbLabelBounds.setY(static_cast<int>(reverbSlider.getBounds().getY() + (reverbLabelBounds.getHeight() / 2.f) + JUCE_LIVE_CONSTANT(20.f)));
-    tapeLabelBounds.setX(static_cast<int>(tapeSlider.getBounds().getCentreX() - (tapeLabelBounds.getWidth() / 2.f)));
-    tapeLabelBounds.setY(static_cast<int>(tapeSlider.getBounds().getY() + (tapeLabelBounds.getHeight() / 2.f) + JUCE_LIVE_CONSTANT(20.f)));
-
-    g.drawFittedText("Delay Time Left", delayTimeSliderLeftBounds, juce::Justification::centred, 1);
-    g.drawFittedText("Delay Time Right", delayTimeSliderRightBounds, juce::Justification::centred, 1);
-    g.drawFittedText("Feedback", feedbackSliderBounds, juce::Justification::centred, 1);
-    g.drawFittedText("Dry / Wet", dryWetBounds, juce::Justification::centred, 1);
-    g.drawFittedText("Chorus", chorusLabelBounds, juce::Justification::centred, 1);
-    g.drawFittedText("Low Pass", lowPassLabelBounds, juce::Justification::centred, 1);
-    g.drawFittedText("High Pass", highPassLabelBounds, juce::Justification::centred, 1);
-    g.drawFittedText("Reverb", reverbLabelBounds, juce::Justification::centred, 1);
-    g.drawFittedText("Tape", tapeLabelBounds, juce::Justification::centred, 1);
+    //== LABELS     (gap from knob edge, at default size)
+    drawKnobLabel(g, "Delay Time Left", delayTimeSliderLeft, true, JUCE_LIVE_CONSTANT(42.f));
+    drawKnobLabel(g, "Delay Time Right", delayTimeSliderRight, true, JUCE_LIVE_CONSTANT(42.f));
+    drawKnobLabel(g, "Feedback", feedbackSlider, false, JUCE_LIVE_CONSTANT(24.f));
+    drawKnobLabel(g, "Dry / Wet", dryWetSlider, false, JUCE_LIVE_CONSTANT(24.f));
+    drawKnobLabel(g, "Low Pass", lowPassSlider, false, JUCE_LIVE_CONSTANT(8.f));
+    drawKnobLabel(g, "High Pass", highPassSlider, false, JUCE_LIVE_CONSTANT(8.f));
+    drawKnobLabel(g, "Chorus", chorusSlider, false, JUCE_LIVE_CONSTANT(8.f));
+    drawKnobLabel(g, "Tape", tapeSlider, false, JUCE_LIVE_CONSTANT(8.f));
+    drawKnobLabel(g, "Reverb", reverbSlider, false, JUCE_LIVE_CONSTANT(8.f));
 }
 
 void DelayAudioProcessorEditor::resized()
 {
     //== LEVEL VISUALISERS
-    const int visualiserMargin = static_cast<int>(getWidth() * 0.012f);
+    const int visualiserMargin = static_cast<int>(getWidth() * visualiserMarginWidth);
     const int visualiserPosY = 100 - LevelVisualiser::topPadding;
     const int visualiserHeight = getHeight() - 200 + LevelVisualiser::topPadding + LevelVisualiser::footerHeight;
     inputVisualiser.setBounds(visualiserMargin, visualiserPosY, LevelVisualiser::preferredWidth, visualiserHeight);
     outputVisualiser.setBounds(getWidth() - visualiserMargin - LevelVisualiser::preferredWidth, visualiserPosY, LevelVisualiser::preferredWidth, visualiserHeight);
 
-    auto bounds = getLocalBounds().reduced(JUCE_LIVE_CONSTANT(50));
-    auto delayArea = bounds.removeFromRight(bounds.getWidth());
-    delayArea.removeFromTop(static_cast<int>(std::round(delayArea.getHeight() * JUCE_LIVE_CONSTANT(0.1f))));
-    auto feedbackArea = delayArea.removeFromBottom(static_cast<int>(std::round(delayArea.getHeight() * JUCE_LIVE_CONSTANT(0.4f))));
-    feedbackSlider.setBounds(feedbackArea.removeFromLeft(static_cast<int>(std::round(feedbackArea.getWidth() * JUCE_LIVE_CONSTANT(0.4f)))));
-    dryWetSlider.setBounds(feedbackArea.removeFromRight(static_cast<int>(std::round(feedbackArea.getWidth() * JUCE_LIVE_CONSTANT(0.7f)))));
+    //== KNOB LAYOUT
+    // each knob has a spot (centre x, y, size) at default window size
+    // knobs move with window resizes, but only grow as much as both width and height allow, so they never overlap
+    knobArea = getKnobArea(getWidth(), getHeight());
+    defaultKnobArea = getKnobArea(defaultWidth, defaultHeight);
+    const float scaleX = knobArea.getWidth() / defaultKnobArea.getWidth();
+    const float scaleY = knobArea.getHeight() / defaultKnobArea.getHeight();
+    const float maxStretch = JUCE_LIVE_CONSTANT(1.25f);     // 1 = keep default shape, higher = spread knobs further to fill window sizes
+    knobScale = juce::jmin(scaleX, scaleY);
+    stretchX = juce::jmin(scaleX, knobScale * maxStretch);
+    stretchY = juce::jmin(scaleY, knobScale * maxStretch);
 
-    float windowHeight = static_cast<float>(getHeight());
-    float windowWidth = static_cast<float>(getWidth());
-    float toggleButtonHeight = windowHeight * JUCE_LIVE_CONSTANT(0.24f);
-    float toggleButtonWidth = windowWidth * JUCE_LIVE_CONSTANT(0.15f);
+    placeKnob(delayTimeSliderLeft, JUCE_LIVE_CONSTANT(200.f), JUCE_LIVE_CONSTANT(221.f), JUCE_LIVE_CONSTANT(222.f));
+    placeKnob(delayTimeSliderRight, JUCE_LIVE_CONSTANT(900.f), JUCE_LIVE_CONSTANT(221.f), JUCE_LIVE_CONSTANT(222.f));
+    placeKnob(lowPassSlider, JUCE_LIVE_CONSTANT(440.f), JUCE_LIVE_CONSTANT(228.f), JUCE_LIVE_CONSTANT(87.f));
+    placeKnob(highPassSlider, JUCE_LIVE_CONSTANT(660.f), JUCE_LIVE_CONSTANT(228.f), JUCE_LIVE_CONSTANT(87.f));
+    placeKnob(chorusSlider, JUCE_LIVE_CONSTANT(385.f), JUCE_LIVE_CONSTANT(375.f), JUCE_LIVE_CONSTANT(87.f));     // chorus | tape | reverb row
+    placeKnob(tapeSlider, JUCE_LIVE_CONSTANT(550.f), JUCE_LIVE_CONSTANT(375.f), JUCE_LIVE_CONSTANT(87.f));
+    placeKnob(reverbSlider, JUCE_LIVE_CONSTANT(715.f), JUCE_LIVE_CONSTANT(375.f), JUCE_LIVE_CONSTANT(87.f));
+    placeKnob(feedbackSlider, JUCE_LIVE_CONSTANT(250.f), JUCE_LIVE_CONSTANT(435.f), JUCE_LIVE_CONSTANT(137.f));
+    placeKnob(dryWetSlider, JUCE_LIVE_CONSTANT(840.f), JUCE_LIVE_CONSTANT(435.f), JUCE_LIVE_CONSTANT(137.f));
 
-    if (windowHeight >= windowWidth) //== shitty responsiveness attempt
-    {
-        delayTimeSliderLeft.setBounds(delayArea.removeFromLeft(static_cast<int>(std::round(delayArea.getWidth() * JUCE_LIVE_CONSTANT(0.38f)))));
-        delayTimeSliderRight.setBounds(delayArea.removeFromRight(static_cast<int>(std::round(delayArea.getWidth() * JUCE_LIVE_CONSTANT(0.61f)))));
-        float lowPassButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.42f);
-        float highPassButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.58f);
-        float lowPassButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.375f);
-        float highPassButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.375f);
-
-        lowPassSlider.setBounds(static_cast<int>(lowPassButtonX - toggleButtonWidth * 0.5f),static_cast<int>(lowPassButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
-        float lowPassHeight = static_cast<float>(lowPassSlider.getSliderBounds().getHeight());
-        lowPassSlider.setBounds(lowPassSlider.getBounds().getX(), lowPassSlider.getBounds().getY(), lowPassSlider.getBounds().getWidth(), static_cast<int>(lowPassHeight * 1.5));
-
-        highPassSlider.setBounds(static_cast<int>(highPassButtonX - toggleButtonWidth * 0.5f), static_cast<int>(highPassButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
-        highPassSlider.setBounds(highPassSlider.getBounds().getX(), highPassSlider.getBounds().getY(), highPassSlider.getBounds().getWidth(), static_cast<int>(lowPassHeight * 1.5));
-    }
-    else
-    {
-        delayTimeSliderLeft.setBounds(delayArea.removeFromLeft(static_cast<int>(delayArea.getWidth() * JUCE_LIVE_CONSTANT(0.3f))));
-        delayTimeSliderRight.setBounds(delayArea.removeFromRight(static_cast<int>(delayArea.getWidth() * JUCE_LIVE_CONSTANT(0.43f))));
-        float lowPassButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.4f);
-        float highPassButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.6f);
-        float lowPassButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.3f);
-        float highPassButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.3f);
-
-        lowPassSlider.setBounds(static_cast<int>(lowPassButtonX - toggleButtonWidth * 0.5f), static_cast<int>(lowPassButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
-        float lowPassHeight = static_cast<float>(lowPassSlider.getSliderBounds().getHeight());
-        lowPassSlider.setBounds(lowPassSlider.getBounds().getX(), lowPassSlider.getBounds().getY(), lowPassSlider.getBounds().getWidth(), static_cast<int>(lowPassHeight * 1.17));
-
-        highPassSlider.setBounds(static_cast<int>(highPassButtonX - toggleButtonWidth * 0.5f), static_cast<int>(highPassButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
-        highPassSlider.setBounds(highPassSlider.getBounds().getX(), highPassSlider.getBounds().getY(), highPassSlider.getBounds().getWidth(), static_cast<int>(lowPassHeight * 1.17));
-    }
-
-    //== padding for value arcs against visualisers
-    const int visualiserGap = 18;
-    const int arcOverhang = 5;      // arc reaches past knob
-    const int leftLimit = inputVisualiser.getRight() + visualiserGap;
-    const int rightLimit = outputVisualiser.getX() - visualiserGap;
-
-    for (auto* slider : std::initializer_list<RotarySliderWithLabels*> { &delayTimeSliderLeft, &delayTimeSliderRight, &feedbackSlider, &dryWetSlider })
-    {
-        for (int i = 0; i < 8; ++i)     // height-limited knobs only move half the trim, so few passes
-        {
-            const auto arcBounds = slider->getSliderBounds().translated(slider->getX(), slider->getY()).expanded(arcOverhang, 0);
-            const int overlapLeft = leftLimit - arcBounds.getX();
-            const int overlapRight = arcBounds.getRight() - rightLimit;
-            if (overlapLeft <= 0 && overlapRight <= 0)
-                break;
-
-            auto sliderBounds = slider->getBounds();
-            if (overlapLeft > 0)  sliderBounds.setLeft(sliderBounds.getX() + overlapLeft);
-            if (overlapRight > 0) sliderBounds.setRight(sliderBounds.getRight() - overlapRight);
-            slider->setBounds(sliderBounds);
-        }
-    }
-
-    float bpmY = windowHeight * JUCE_LIVE_CONSTANT(1.3f);
-    bpmLabel.setBounds(static_cast<int>((windowWidth * 0.5f) - 25.f), static_cast<int>(bpmY * 0.15f), 100, 30);
-
-    float chorusButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.35f);     // chorus | tape | reverb row
-    float tapeButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.5f);
-    float reverbButtonX = windowWidth * JUCE_LIVE_CONSTANT(0.65f);
-    float chorusButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.555f);
-    float tapeButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.555f);
-    float reverbButtonY = windowHeight * JUCE_LIVE_CONSTANT(0.555f);
-
-    chorusSlider.setBounds(static_cast<int>(chorusButtonX - toggleButtonWidth * 0.5f), static_cast<int>(chorusButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
-    float chorusSliderHeight = static_cast<float>(chorusSlider.getSliderBounds().getHeight());
-    chorusSlider.setBounds(chorusSlider.getBounds().getX(), chorusSlider.getBounds().getY(), chorusSlider.getBounds().getWidth(), static_cast<int>(chorusSliderHeight * 1.17));
-
-    reverbSlider.setBounds(static_cast<int>(reverbButtonX - toggleButtonWidth * 0.5f), static_cast<int>(reverbButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
-    float reverbSliderHeight = static_cast<float>(reverbSlider.getSliderBounds().getHeight());
-    reverbSlider.setBounds(reverbSlider.getBounds().getX(), reverbSlider.getBounds().getY(), reverbSlider.getBounds().getWidth(), static_cast<int>(reverbSliderHeight * 1.17));
-
-    tapeSlider.setBounds(static_cast<int>(tapeButtonX - toggleButtonWidth * 0.5f), static_cast<int>(tapeButtonY), static_cast<int>(toggleButtonWidth), static_cast<int>(toggleButtonHeight));
-    float tapeSliderHeight = static_cast<float>(tapeSlider.getSliderBounds().getHeight());
-    tapeSlider.setBounds(tapeSlider.getBounds().getX(), tapeSlider.getBounds().getY(), tapeSlider.getBounds().getWidth(), static_cast<int>(tapeSliderHeight * 1.17));
+    //== BPM
+    bpmLabel.setBounds(juce::Rectangle<int>(100, 30).withCentre(toWindow(550.f, JUCE_LIVE_CONSTANT(127.f)).toInt()));
 
     int width = getWidth();
     int height = getHeight();
     audioProcessor.getAppProperties().getUserSettings()->setValue("WindowWidth", width);
     audioProcessor.getAppProperties().getUserSettings()->setValue("WindowHeight", height);
+}
+
+// space between visualisers, knobs live here
+juce::Rectangle<float> DelayAudioProcessorEditor::getKnobArea(int width, int height) const
+{
+    const int visualiserMargin = static_cast<int>(width * visualiserMarginWidth);
+    const float side = static_cast<float>(visualiserMargin + LevelVisualiser::preferredWidth + visualiserGap);
+    return { side, 0.f, static_cast<float>(width) - 2.f * side, static_cast<float>(height) };
+}
+
+// spot at default size -> spot in current window, stretched out from the middle
+juce::Point<float> DelayAudioProcessorEditor::toWindow(float x, float y) const
+{
+    return { knobArea.getCentreX() + (x - defaultKnobArea.getCentreX()) * stretchX,
+             knobArea.getCentreY() + (y - defaultKnobArea.getCentreY()) * stretchY };
+}
+
+// x, y = knob centre and size = knob width, all at default size
+void DelayAudioProcessorEditor::placeKnob(RotarySliderWithLabels& knob, float x, float y, float size)
+{
+    const auto centre = toWindow(x, y);
+    const float knobSize = size * knobScale;
+    const float side = knobSize + knob.getTextHeight() * 2.f;     // getSliderBounds() takes text height off each side
+
+    knob.setBounds(juce::roundToInt(centre.x - side * 0.5f),
+                   juce::roundToInt(centre.y - knobSize * 0.5f - RotarySliderWithLabels::knobOffsetY),
+                   juce::roundToInt(side), juce::roundToInt(side));
+}
+
+void DelayAudioProcessorEditor::drawKnobLabel(juce::Graphics& g, const juce::String& text, const RotarySliderWithLabels& knob, bool above, float gap) const
+{
+    const auto knobBounds = knob.getKnobBounds();
+    const float labelY = above ? knobBounds.getY() - gap * knobScale : knobBounds.getBottom() + gap * knobScale;
+    const auto labelBounds = juce::Rectangle<float>(knobBounds.getWidth() + 200.f, g.getCurrentFont().getHeight() * 2.f).withCentre({ knobBounds.getCentreX(), labelY });
+
+    g.drawFittedText(text, labelBounds.toNearestInt(), juce::Justification::centred, 1);
 }
 
 void DelayAudioProcessorEditor::setSliderState(bool state, RotarySliderWithLabels &slider)

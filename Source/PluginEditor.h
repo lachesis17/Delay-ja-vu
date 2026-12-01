@@ -84,7 +84,10 @@ void animateColor()
 
   void paint(juce::Graphics& g) override;
   juce::Rectangle<int> getSliderBounds() const;
+  juce::Rectangle<float> getKnobBounds() const;
   float getTextHeight() const { return labelFontSize; }
+
+  static constexpr float knobOffsetY = 12.f;   // gap from top of slider to top of knob circle
   juce::String getDisplayString() const;
 private:
   RotaryLookAndFeel lnf; // Calling this "LookAndFeel" throws ambiguous symbol error as could be juce::LookAndFeel
@@ -167,6 +170,7 @@ struct BPMLabel : juce::Label
     juce::FontOptions fontOptions = juce::FontOptions(typeface).withHeight(11.5f).withStyle("plain");
     setFont(juce::Font(fontOptions));
     setColour(juce::Label::textColourId, juce::Colours::white);
+    setJustificationType(juce::Justification::centred);
   }
 };
 
@@ -188,6 +192,20 @@ public:
     void setSliderState(bool state, RotarySliderWithLabels &slider);
 
 private:
+    //== LAYOUT
+    static constexpr int defaultWidth = 1100;                 // default size, responsive resize scales from this
+    static constexpr int defaultHeight = 575;
+    static constexpr float visualiserMarginWidth = 0.012f;    // of window width
+    static constexpr int visualiserGap = 18;                  // visualiser to knob arcs
+
+    juce::Rectangle<float> getKnobArea(int width, int height) const;
+    juce::Point<float> toWindow(float x, float y) const;
+    void placeKnob(RotarySliderWithLabels& knob, float x, float y, float size);
+    void drawKnobLabel(juce::Graphics& g, const juce::String& text, const RotarySliderWithLabels& knob, bool above, float gap) const;
+
+    juce::Rectangle<float> knobArea, defaultKnobArea;
+    float stretchX = 1.f, stretchY = 1.f, knobScale = 1.f;
+
     // This reference is provided as a quick way for your editor to
     // access the processor object that created it.
     DelayAudioProcessor& audioProcessor;
